@@ -1,2 +1,6 @@
 todo
 todo.db
+.venv
+__pycache__/
+.pytest_cache/
+*.db
