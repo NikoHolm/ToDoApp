@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "database.h"
 
 int main(void) {
@@ -17,52 +18,48 @@ int main(void) {
         return 1;
     }
 
-    printf("Mitä haluat tehdä?\n");
-    printf("1. Lisää tehtävä\n");
-    printf("2. Listaa tehtävät\n");
-    printf("3. Poista tehtävä\n");
-    printf("Valintasi: ");
-    if (fgets(choice, sizeof(choice), stdin) == NULL) {
-        fprintf(stderr, "Virhe syötteessä.\n");
-        sqlite3_close(db);
-        return 1;
-    }
-
-    int result = 0;
-
-    if (choice[0] == '1') {
-
-        printf("Anna tehtävän nimi: ");
-        if (fgets(title, sizeof(title), stdin) == NULL) {
-            fprintf(stderr, "Virhe syötteessä.\n");
-            sqlite3_close(db);
-            return 1;
+    while (1) {
+        printf("\nWhat would you like to do?\n");
+        printf("1. Add task\n");
+        printf("2. List tasks\n");
+        printf("3. Delete task\n");
+        printf("0. Quit\n");
+        printf("Your choice: ");
+        if (fgets(choice, sizeof(choice), stdin) == NULL) {
+            break;
         }
-        title[strcspn(title, "\n")] = 0;  // Poistetaan rivinvaihto
 
-        if (strlen(title) == 0) {
-            fprintf(stderr, "Virheellinen tehtävän nimi.\n");
-            result = 1;
+        if (choice[0] == '0') {
+            break;
+        } else if (choice[0] == '1') {
+            printf("Task name: ");
+            if (fgets(title, sizeof(title), stdin) == NULL) {
+                break;
+            }
+            title[strcspn(title, "\n")] = 0;  // Remove trailing newline
+
+            if (strlen(title) == 0) {
+                fprintf(stderr, "Invalid task name.\n");
+            } else {
+                add_todo(db, title);
+            }
+        } else if (choice[0] == '2') {
+            list_todo(db);
+            sleep(5);
+        } else if (choice[0] == '3') {
+            list_todo(db);
+            printf("ID of task to delete: ");
+            if (fgets(id_text, sizeof(id_text), stdin) == NULL) {
+                break;
+            }
+            delete_todo(db, atoi(id_text));
         } else {
-            result = add_todo(db, title);
+            fprintf(stderr, "Invalid choice.\n");
         }
-
-    } else if (choice[0] == '2') {
-        result = list_todo(db);
-    } else if (choice[0] == '3') {
-        result = list_todo(db);
-        printf("Anna poistettavan tehtävän ID: ");
-        if (fgets(id_text, sizeof(id_text), stdin) == NULL) {
-            fprintf(stderr, "Virhe syötteessä.\n");
-            result = 1;
-        } else {
-            result = delete_todo(db, atoi(id_text));
-        }
-    } else {
-        fprintf(stderr, "Virheellinen valinta.\n");
-        result = 1;
+        // Clear the terminal
+        printf("\033[2J\033[H");
     }
 
     sqlite3_close(db);
-    return result;
+    return 0;
 }
